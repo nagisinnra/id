@@ -1,0 +1,53 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const showError = (message) => { $("error").textContent = message; $("error").hidden = false; };
+  const setLoading = (value) => { $("loading").hidden = !value; };
+
+  async function start() {
+    const config = window.NAGISINNRA_AUTH0 || {};
+    const configured = config.domain && config.clientId &&
+      !config.domain.startsWith("YOUR_") && !config.clientId.startsWith("YOUR_");
+    if (!configured || !window.auth0) {
+      $("config-warning").hidden = false;
+      setLoading(false);
+      return;
+    }
+    try {
+      const client = await auth0.createAuth0Client({
+        domain: config.domain,
+        clientId: config.clientId,
+        authorizationParams: config.authorizationParams || {
+          redirect_uri: window.location.origin + window.location.pathname
+        }
+      });
+      if (window.location.search.includes("code=") && window.location.search.includes("state=")) {
+        await client.handleRedirectCallback();
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      const authenticated = await client.isAuthenticated();
+      $("signed-out").hidden = authenticated;
+      $("signed-in").hidden = !authenticated;
+      if (authenticated) {
+        const user = await client.getUser();
+        $("user-name").textContent = user.name || user.nickname || "Nagisinnra User";
+        $("user-email").textContent = user.email || "";
+        $("avatar").textContent = (user.name || user.nickname || "N").charAt(0).toUpperCase();
+        if (user.picture) {
+          $("avatar").style.backgroundImage = 'url("' + user.picture + '")';
+          $("avatar").style.backgroundSize = "cover";
+          $("avatar").textContent = "";
+        }
+      }
+      $("login").addEventListener("click", () => client.loginWithRedirect());
+      $("logout").addEventListener("click", () => client.logout({
+        logoutParams: { returnTo: window.location.origin + window.location.pathname }
+      }));
+    } catch (error) {
+      console.error(error);
+      showError("認証の初期化に失敗しました。Auth0のDomain、Client ID、Allowed Callback URLsを確認してください。");
+    } finally {
+      setLoading(false);
+    }
+  }
+  document.addEventListener("DOMContentLoaded", start);
+})();
