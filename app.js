@@ -56,7 +56,8 @@
       }));
     } catch (error) {
       console.error(error);
-      const detail = error && error.message ? error.message : String(error);\n      showError("認証エラー: " + detail);
+      const detail = error && error.message ? error.message : String(error);
+      showError("認証エラー: " + detail);
     } finally {
       setLoading(false);
     }
