@@ -56,6 +56,10 @@
       }));
     } catch (error) {
       console.error(error);
+      // Remove a failed OAuth callback from the address bar so refresh does not replay stale state.
+      if (window.location.search.includes("code=") || window.location.search.includes("state=")) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
       const detail = error && error.message ? error.message : String(error);
       showError("認証エラー: " + detail);
     } finally {
