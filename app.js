@@ -5,15 +5,27 @@
 
   async function start() {
     const config = window.NAGISINNRA_AUTH0 || {};
-    const configured = config.domain && config.clientId &&
-      !config.domain.startsWith("YOUR_") && !config.clientId.startsWith("YOUR_");
-    if (!configured || !window.auth0) {
+    const configured = typeof config.domain === "string" &&
+      typeof config.clientId === "string" &&
+      config.domain.trim() !== "" &&
+      config.clientId.trim() !== "" &&
+      !config.domain.startsWith("YOUR_") &&
+      !config.clientId.startsWith("YOUR_");
+
+    if (!configured) {
       $("config-warning").hidden = false;
       setLoading(false);
       return;
     }
+
+    if (!window.auth0 || typeof window.auth0.createAuth0Client !== "function") {
+      showError("Auth0 SDKを読み込めませんでした。ネットワーク接続、CDNへのアクセス、またはブラウザの拡張機能を確認して再読み込みしてください。");
+      setLoading(false);
+      return;
+    }
+
     try {
-      const client = await auth0.createAuth0Client({
+      const client = await window.auth0.createAuth0Client({
         domain: config.domain,
         clientId: config.clientId,
         authorizationParams: config.authorizationParams || {
@@ -49,5 +61,10 @@
       setLoading(false);
     }
   }
-  document.addEventListener("DOMContentLoaded", start);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start, { once: true });
+  } else {
+    start();
+  }
 })();
