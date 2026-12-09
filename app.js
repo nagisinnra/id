@@ -56,7 +56,7 @@
       }));
     } catch (error) {
       console.error(error);
-      showError("認証の初期化に失敗しました。Auth0のDomain、Client ID、Allowed Callback URLsを確認してください。");
+      const detail = error && error.message ? error.message : String(error);\n      showError("認証エラー: " + detail);
     } finally {
       setLoading(false);
     }
